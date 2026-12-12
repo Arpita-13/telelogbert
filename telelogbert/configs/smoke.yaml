@@ -1,0 +1,33 @@
+# Tiny end-to-end check on a laptop CPU (needs the Janus download). Numbers are meaningless.
+inherit: default.yaml
+paths:
+  data_dir: data_smoke
+  output_dir: outputs_smoke
+seeds: [42]
+janus:
+  max_files: 40
+  window_lines: 8
+  stride: 8
+models:
+  bert:    {hf_name: prajjwal1/bert-tiny}
+  roberta: {hf_name: distilroberta-base}
+pretrain:
+  max_len: 256
+  epochs: 1
+  batch_size: 8
+  max_steps: 20
+  max_spec_docs: 50
+finetune:
+  max_len: 256
+  batch_size: 8
+  epochs: 1
+  fp16: false
+bilstm:
+  max_len: 256
+  epochs: 2
+xai:
+  n_samples: 4
+  lime_samples: 40
+  shap_samples: 40
+  ig_steps: 8
+  human_eval_n: 4

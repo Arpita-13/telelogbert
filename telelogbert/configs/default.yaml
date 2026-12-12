@@ -1,0 +1,99 @@
+# Full experiment configuration (GPU recommended: Colab T4 / Kaggle P100 or better)
+project: TeleLogBERT
+paths:
+  data_dir: data
+  output_dir: outputs
+
+seeds: [13, 42, 2024]
+
+# Janus dataset (Kulkarni & Fahmy, POMACS 2026) - https://huggingface.co/datasets/umakantk/janusdata
+janus:
+  repo_id: umakantk/janusdata
+  root: data/janus                       # local copy (relative to project root)
+  download_folders: [raw_data/logs, raw_data/anomalous_logs, preprocessed_data/defect_data, raw_data/spec_3gpp]
+  window_lines: 16                       # lines per sample
+  stride: 8
+  split_ratios: [0.7, 0.1, 0.2]          # by group: anomalous <nf>/<batch>, clean <call-flow>/<nf>
+  split_seed: 0
+  exclude_pods: [mongodb, microservice, test-deployment]
+  use_clean_logs: true
+  train_normal_per_anomalous: 2.0        # downsample normal windows in TRAIN only (0 = keep all)
+  ood_normal_per_defect: 1.0             # normal test windows added to the real-defect OOD set
+  ignore_unknown_families: false
+  max_files: 0                           # >0: use only this many anomalous files (quick runs)
+
+data:
+  input_view: mapped        # mapped | template (Drain templates)
+
+parsing:
+  drain_depth: 4
+  drain_sim_th: 0.7
+  drain_max_children: 100
+  canonical_ids: true       # window-local <IMSI_1>, <UUID_2> ... (false -> generic <IMSI>)   [ablation]
+  bucket_numbers: true      # numeric magnitude buckets (false -> <NUM>)                      [ablation]
+  time_deltas: true         # time-delta tokens between consecutive lines (false -> <TS>)     [ablation]
+
+# The two transformer families compared on the same data (faculty request).
+models:
+  bert:    {hf_name: bert-base-uncased}
+  roberta: {hf_name: roberta-base}
+
+pretrain:
+  max_len: 512
+  mlm_probability: 0.15
+  epochs: 1
+  batch_size: 16
+  lr: 5.0e-5
+  warmup_ratio: 0.06
+  weight_decay: 0.01
+  max_steps: -1             # >0 overrides epochs
+  use_loghub: false         # optional generic logs (scripts/00b_download_loghub.py)
+  use_specs: true           # 3GPP spec text shipped with Janus
+  max_spec_docs: 0          # 0 = all
+  spec_words_per_chunk: 256
+  eval_fraction: 0.05
+
+finetune:
+  max_len: 512
+  batch_size: 16
+  eval_batch_size: 32
+  epochs: 4
+  lr: 3.0e-5
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  fault_loss_weight: 1.0
+  dropout: 0.1
+  patience: 2
+  grad_clip: 1.0
+  tune_thresholds: true
+  save_checkpoint: true
+  fp16: true
+
+bilstm:
+  max_len: 512
+  emb_dim: 128
+  hidden: 128
+  layers: 1
+  dropout: 0.3
+  lr: 1.0e-3
+  epochs: 12
+  batch_size: 32
+  patience: 3
+  warmup_ratio: 0.0
+
+tfidf:
+  ngram_max: 2
+  max_features: 50000
+  C: 4.0
+
+xai:
+  n_samples: 100            # annotated anomalous test windows to explain
+  methods: [attention, rollout, ig, lime, shap]
+  ig_steps: 32
+  lime_samples: 200
+  shap_samples: 200
+  shap_backend: auto        # auto | shap | permutation
+  line_agg: sum             # sum | mean | max  (token -> line)
+  faithfulness_k: [1, 2, 3]
+  evidence_top_k: 3
+  human_eval_n: 30
