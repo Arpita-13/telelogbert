@@ -1,0 +1,14 @@
+# Smaller/faster variant for limited GPUs: DistilBERT vs DistilRoBERTa (6 layers each)
+inherit: default.yaml
+models:
+  bert:    {hf_name: distilbert-base-uncased}
+  roberta: {hf_name: distilroberta-base}
+finetune:
+  max_len: 384
+  batch_size: 32
+pretrain:
+  max_len: 384
+  max_spec_docs: 2000
+janus:
+  window_lines: 12
+  stride: 6
